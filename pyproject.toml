@@ -1,0 +1,56 @@
+[build-system]
+requires = ["setuptools>=75", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "mobile-agent-platform"
+version = "0.1.0"
+description = "An open platform for operating, testing, and extending Android agents."
+readme = "README.md"
+requires-python = ">=3.10"
+license = "Apache-2.0"
+authors = [{name = "Mobile Agent Platform contributors"}]
+classifiers = [
+  "Development Status :: 3 - Alpha",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.10",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+]
+dependencies = [
+  "anyio>=4.10,<5",
+  "claude-agent-sdk>=0.2.110,<0.3",
+  "fastapi>=0.115,<1",
+  "mcp>=1.20,<2",
+  "openpyxl>=3.1,<4",
+  "pillow>=10,<13",
+  "python-dotenv>=1,<2",
+  "python-multipart>=0.0.20,<1",
+  "pyyaml>=6,<7",
+  "requests>=2.32,<3",
+  "uiautomator2>=3,<4",
+  "uvicorn>=0.35,<1",
+  "websockets>=15,<17",
+]
+
+[project.optional-dependencies]
+dev = ["build>=1.2,<2", "pytest>=8,<10"]
+windows-build = ["pyinstaller>=6.10,<7"]
+
+[project.scripts]
+mobile-agent-platform-mcp = "mobile_agent_platform.cli:main"
+mobile-agent-platform-web = "mobile_agent_platform.web_cli:main"
+mobile-agent-platform-companion = "mobile_agent_platform.companion.main:main"
+
+[tool.setuptools.packages.find]
+include = ["mobile_agent_platform*"]
+
+[tool.setuptools.package-data]
+"mobile_agent_platform.agent.web" = ["*.html", "*.js", "*.css"]
+"mobile_agent_platform.companion" = ["*.ps1", "*.cmd", "*.iss", "*.spec", "*.txt"]
+"mobile_agent_platform" = ["skills/mobile-testing/SKILL.md"]
+
+[tool.pytest.ini_options]
+addopts = "-ra"
+testpaths = ["mobile_agent_platform/agent/web/tests"]
+pythonpath = ["."]

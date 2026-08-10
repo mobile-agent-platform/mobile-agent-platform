@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mobile Agent Platform</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <span class="mark" aria-hidden="true"></span>
+    <span class="brand-name">Mobile Agent Platform</span>
+    <span class="brand-sub">OPEN · ANDROID · AGENTS</span>
+  </div>
+  <div class="topbar-right">
+    <div class="status-pill" id="companionStatus" data-state="online" title="本机 Companion 状态">
+      <span class="state-dot"></span><span>Companion 在线</span>
+    </div>
+    <button class="status-pill status-button" id="deviceStatus" data-state="checking" title="查看或选择 USB 设备">
+      <span class="state-dot"></span><span id="deviceStatusText">正在检查设备</span>
+    </button>
+    <button class="status-pill status-button" id="settingsBtn" data-state="missing" title="打开本机设置">
+      <span class="state-dot"></span><span>⚙ 设置</span>
+    </button>
+    <div class="account-button" id="accountStatus" title="Community source preview">
+      <span class="account-avatar">M</span><span>Community</span>
+    </div>
+    <button id="drawerToggle" class="drawer-toggle" title="展开/收起任务步骤">☰ 步骤</button>
+  </div>
+</header>
+<div id="app">
+  <main id="chatWrap">
+    <div id="chat">
+      <div class="chat-empty">
+        <div class="empty-mark" aria-hidden="true"></div>
+        <p class="empty-title">开始对话，或上传测试用例</p>
+        <p class="empty-sub">发自然语言指令即可实时操作手机；多步任务会在右侧展开执行步骤。</p>
+      </div>
+    </div>
+    <div id="typing" class="hidden"><span></span><span></span><span></span>&nbsp;思考中</div>
+    <div id="composer">
+      <div id="attachments" class="hidden"></div>
+      <div id="inputRow">
+        <label id="fileBtn" title="上传文件">📎<input type="file" id="fileInput" hidden></label>
+        <span id="providerBadge" title="当前 Agent 模型">Model service</span>
+        <select id="effortSel" title="测试 Agent 的推理深度">
+          <option value="low">Low</option>
+          <option value="medium">Medium</option>
+          <option value="high" selected>High</option>
+          <option value="max">Max</option>
+        </select>
+        <textarea id="msgInput" rows="1" placeholder="发消息，或上传文件后加说明再发…"></textarea>
+        <button id="sendBtn" title="发送">↑</button>
+      </div>
+    </div>
+  </main>
+  <aside id="drawer">
+    <div class="drawer-head">
+      <span class="drawer-title">任务步骤 <span id="drawerStatus" class="drawer-status"></span></span>
+      <span class="ctl">
+        <button id="pauseBtn" title="暂停">⏸</button>
+        <button id="resumeBtn" title="继续" hidden>▶</button>
+        <button id="stopBtn" title="停止">⏹</button>
+        <button id="drawerClose" title="收起">✕</button>
+      </span>
+    </div>
+    <div id="drawerBody"></div>
+  </aside>
+  <aside id="device">
+    <div class="device-head">
+      <span>设备实时</span><span id="frameAge">等待首帧</span>
+    </div>
+    <div class="device-meta" id="deviceMeta">请连接一台 Android 手机</div>
+    <div class="device-frame">
+      <img id="screen" alt="等待设备画面…">
+      <div id="deviceOverlay" class="device-overlay">正在检查 USB/ADB…</div>
+    </div>
+  </aside>
+</div>
+<div id="settingsModal" class="hidden modal-shell" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+  <div class="box settings-box">
+    <div class="box-badge">本机 Companion</div>
+    <h2 id="settingsTitle">设置</h2>
+    <p class="settings-section-title">基础设置</p>
+    <div class="settings-list">
+      <div class="settings-card">
+        <span class="settings-card-icon" aria-hidden="true">◇</span>
+        <span class="settings-card-copy"><strong>模型服务</strong><small id="settingsProviderSummary">尚未连接</small></span>
+        <button id="providerSettingsOpen" class="secondary-button">配置</button>
+      </div>
+      <div class="settings-card">
+        <span class="settings-card-icon" aria-hidden="true">▯</span>
+        <span class="settings-card-copy"><strong>测试设备</strong><small id="settingsDeviceSummary">正在检查设备</small></span>
+        <button id="deviceSettingsOpen" class="secondary-button">选择</button>
+      </div>
+    </div>
+    <p class="settings-section-title">可选能力</p>
+    <div id="pluginSettingsList" class="settings-list">
+      <div class="settings-empty">正在读取已安装能力…</div>
+    </div>
+    <p id="settingsError" class="field-error hidden"></p>
+    <div class="modal-actions">
+      <button id="settingsClose" class="secondary-button">关闭</button>
+    </div>
+  </div>
+</div>
+<div id="keyModal" class="hidden modal-shell" role="dialog" aria-modal="true" aria-labelledby="keyModalTitle">
+  <div class="box">
+    <div class="box-badge">本机安全设置</div>
+    <h2 id="keyModalTitle">连接模型服务</h2>
+    <p class="box-copy">配置 Claude-compatible 模型服务。API Key 仅保存在 Companion 进程内存中，不会写入浏览器存储或磁盘。</p>
+    <label class="field-label" for="providerSelect">服务类型</label>
+    <select id="providerSelect">
+      <option value="anthropic">Anthropic</option>
+      <option value="kimi">Kimi-compatible</option>
+      <option value="custom">Custom Claude-compatible</option>
+    </select>
+    <label class="field-label" for="keyInput">API Key</label>
+    <input id="keyInput" type="password" autocomplete="off" spellcheck="false" placeholder="粘贴 API Key">
+    <label class="field-label optional-field-label" for="baseUrlInput">Base URL（Custom 必填）</label>
+    <input id="baseUrlInput" type="url" autocomplete="off" spellcheck="false" placeholder="https://api.example.com/claude/">
+    <p class="field-help">预设服务可以留空；Custom 必须提供 HTTP/HTTPS 地址。</p>
+    <label class="field-label optional-field-label" for="modelInput">模型名称（可选）</label>
+    <input id="modelInput" type="text" autocomplete="off" spellcheck="false" placeholder="provider-model-name">
+    <p class="field-help">填写后主 Agent 和测试 Agent 使用同一模型；留空时使用服务端默认或预设值。</p>
+    <p id="keyError" class="field-error hidden"></p>
+    <div class="modal-actions">
+      <button id="keyCancel" class="secondary-button">取消</button>
+      <button id="keySubmit">保存并连接</button>
+    </div>
+  </div>
+</div>
+<div id="pluginConfigModal" class="hidden modal-shell" role="dialog" aria-modal="true" aria-labelledby="pluginConfigTitle">
+  <div class="box">
+    <div class="box-badge" id="pluginConfigBadge">可选能力</div>
+    <h2 id="pluginConfigTitle">能力配置</h2>
+    <p class="box-copy" id="pluginConfigCopy"></p>
+    <label class="upload-drop" for="pluginConfigInput">
+      <span class="upload-icon" aria-hidden="true">↑</span>
+      <strong id="pluginConfigName">选择配置文件</strong>
+      <small id="pluginConfigHelp"></small>
+      <input id="pluginConfigInput" type="file" hidden>
+    </label>
+    <p id="pluginConfigResult" class="config-result hidden" role="status"></p>
+    <div class="modal-actions">
+      <button id="pluginConfigClose" class="secondary-button">关闭</button>
+      <button id="pluginConfigSubmit" disabled>应用配置</button>
+    </div>
+  </div>
+</div>
+<div id="deviceModal" class="hidden modal-shell" role="dialog" aria-modal="true" aria-labelledby="deviceModalTitle">
+  <div class="box">
+    <div class="box-badge">USB 设备</div>
+    <h2 id="deviceModalTitle">选择测试手机</h2>
+    <p class="box-copy" id="deviceHelp">首版同一台电脑一次只控制一台手机。</p>
+    <div id="deviceList" class="device-list"></div>
+    <div class="modal-actions">
+      <button id="deviceClose" class="secondary-button">关闭</button>
+    </div>
+  </div>
+</div>
+<div id="humanModal" class="hidden">
+  <div class="box">
+    <div class="box-badge">需要你</div>
+    <p id="humanQ"></p>
+    <input id="humanInput" placeholder="给出指示，如：已插好 USB，继续">
+    <button id="humanSubmit">提交并继续</button>
+  </div>
+</div>
+<script type="module" src="ws.js"></script>
+</body>
+</html>
